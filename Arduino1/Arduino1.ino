@@ -1,5 +1,43 @@
 #include <HX711.h>
 
+/*
+  CONNECTION DIAGRAM
+  ------------------
+  Arduino / CNC shield pins:
+
+  Stepper driver enable:
+    EN / ENABLE          -> D8
+
+  X-axis stepper driver:
+    X STEP               -> D2
+    X DIR                -> D5
+
+  Y-axis stepper driver:
+    Y STEP               -> D3
+    Y DIR                -> D6
+
+  Limit switches:
+    X limit signal       -> D9
+    Y limit signal       -> D10
+    Limit switch VCC     -> 5V
+    Limit switch GND     -> GND
+
+  HX711 load-cell module:
+    HX711 DT / DOUT      -> A0
+    HX711 SCK / CLK      -> A1
+    HX711 VCC            -> 5V
+    HX711 GND            -> GND
+    Load cell wires      -> HX711 E+, E-, A+, A- as per load-cell color code
+
+  LiDAR / object sensor:
+    Sensor signal OUT    -> A2
+    Sensor VCC           -> 5V, or sensor-rated supply if different
+    Sensor GND           -> Arduino GND
+
+  Important:
+    All modules, drivers, and external power supplies must share common GND.
+*/
+
 // -------- PINS --------
 #define EN_PIN   8
 #define X_STEP   2
