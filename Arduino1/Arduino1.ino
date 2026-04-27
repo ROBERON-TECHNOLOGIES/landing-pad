@@ -1,4 +1,5 @@
 #include <HX711.h>
+#include <SoftwareSerial.h>
 
 /*
   CONNECTION DIAGRAM
@@ -34,6 +35,12 @@
     Sensor VCC           -> 5V, or sensor-rated supply if different
     Sensor GND           -> Arduino GND
 
+  HC-08 Bluetooth module:
+    HC-08 TX             -> D13
+    HC-08 RX             -> D12
+    HC-08 VCC            -> 5V
+    HC-08 GND            -> GND
+
   Important:
     All modules, drivers, and external power supplies must share common GND.
 */
@@ -49,6 +56,14 @@
 #define HX_DT    A0
 #define HX_SCK   A1
 #define LIDAR_PIN A2
+
+// HC-08 Bluetooth module (SoftwareSerial)
+// HC-08 TX -> Arduino D13
+// HC-08 RX -> Arduino D12
+#define BT_TX 13
+#define BT_RX 12
+
+SoftwareSerial btSerial(BT_RX, BT_TX);  // RX, TX
 
 // -------- SETTINGS --------
 int stepDelay = 600;
@@ -72,7 +87,7 @@ void stepMotors() {
 
 // -------- HOME BOTH MOTORS --------
 void homeBoth() {
-  Serial.println("Homing...");
+  printBoth("Homing...");
   xRunning = true;
   yRunning = true;
   digitalWrite(X_DIR, LOW);
@@ -81,23 +96,32 @@ void homeBoth() {
   while (xRunning || yRunning) {
     if (xRunning && digitalRead(X_LIMIT) == HIGH) {
       xRunning = false;
-      Serial.println("X homed!");
+      printBoth("X homed!");
     }
     if (yRunning && digitalRead(Y_LIMIT) == HIGH) {
       yRunning = false;
-      Serial.println("Y homed!");
+      printBoth("Y homed!");
     }
     stepMotors();
   }
-  Serial.println("Homing complete!");
+  printBoth("Homing complete!");
 
   // Wait 3 seconds then disable stepper drivers to prevent motor heating
   delay(3000);
   digitalWrite(EN_PIN, HIGH);
-  Serial.println("Motors disabled - idle mode");
+  printBoth("Motors disabled - idle mode");
 }
 
-// -------- READ WEIGHT --------
+// -------- PRINT TO BOTH SERIAL AND BLUETOOTH --------
+void printBoth(const char* msg) {
+  Serial.println(msg);
+  btSerial.println(msg);
+}
+
+void printBoth(float val) {
+  Serial.println(val);
+  btSerial.println(val);
+}
 float readWeight() {
   return scale.get_units(3);
 }
@@ -122,6 +146,7 @@ bool lidarStopDetected() {
 // -------- SETUP --------
 void setup() {
   Serial.begin(9600);
+  btSerial.begin(9600);  // HC-08 default baud rate
 
   pinMode(EN_PIN, OUTPUT);
   pinMode(X_STEP, OUTPUT);
@@ -137,9 +162,9 @@ void setup() {
   scale.begin(HX_DT, HX_SCK);
   scale.set_scale(100.5);
 
-  Serial.println("Checking weight on startup...");
+  printBoth("Checking weight on startup...");
   while (readWeight() > WEIGHT_THRESHOLD) {
-    Serial.println("Weight detected on startup! Remove it...");
+    printBoth("Weight detected on startup! Remove it...");
     delay(500);
   }
 
@@ -149,15 +174,15 @@ void setup() {
 // -------- MAIN LOOP --------
 void loop() {
   float weight = readWeight();
-  Serial.println(weight);
+  printBoth(weight);
 
   if (weight < WEIGHT_THRESHOLD) {
-    Serial.println("Idle - waiting for weight...");
+    printBoth("Idle - waiting for weight...");
     return;
   }
 
   // WEIGHT DETECTED - move RIGHT
-  Serial.println("Weight detected! Moving RIGHT...");
+  printBoth("Weight detected! Moving RIGHT...");
   digitalWrite(EN_PIN, LOW);  // Enable motors
   digitalWrite(X_DIR, HIGH);
   digitalWrite(Y_DIR, HIGH);
@@ -173,10 +198,12 @@ void loop() {
       weight = readWeightFast();
       Serial.print("Weight check: ");
       Serial.println(weight);
+      btSerial.print("Weight check: ");
+      btSerial.println(weight);
       lastWeightCheck = millis();
 
       if (weight < WEIGHT_THRESHOLD) {
-        Serial.println("Weight removed! Going home...");
+        printBoth("Weight removed! Going home...");
         homeBoth();
         return;
       }
@@ -184,7 +211,7 @@ void loop() {
 
     if (!lidarStopped && lidarStopDetected()) {
       lidarStopped = true;
-      Serial.println("Lidar stop detected! Holding position...");
+      printBoth("Lidar stop detected! Holding position...");
     }
 
     if (!lidarStopped) {
