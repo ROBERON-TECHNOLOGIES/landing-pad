@@ -90,6 +90,11 @@ void homeBoth() {
     stepMotors();
   }
   Serial.println("Homing complete!");
+
+  // Wait 3 seconds then disable stepper drivers to prevent motor heating
+  delay(3000);
+  digitalWrite(EN_PIN, HIGH);
+  Serial.println("Motors disabled - idle mode");
 }
 
 // -------- READ WEIGHT --------
@@ -153,6 +158,7 @@ void loop() {
 
   // WEIGHT DETECTED - move RIGHT
   Serial.println("Weight detected! Moving RIGHT...");
+  digitalWrite(EN_PIN, LOW);  // Enable motors
   digitalWrite(X_DIR, HIGH);
   digitalWrite(Y_DIR, HIGH);
   xRunning = true;
