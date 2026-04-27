@@ -1,4 +1,5 @@
 {
     "board": "arduino:avr:uno",
-    "port": "COM4"
+    "port": "COM13",
+    "sketch": "Arduino1\\Arduino1.ino"
 }
