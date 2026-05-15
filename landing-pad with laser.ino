@@ -54,6 +54,8 @@
 
 // LASER SENSOR ON D4
 #define LASER_PIN 4
+//Lazer Pin on 
+#define LaserPin 11
 
 // Bluetooth
 #define BT_TX 13
@@ -75,9 +77,11 @@ HX711 scale;
 
 bool xRunning = true;
 bool yRunning = true;
+ 
 
 // -------- STEP BOTH MOTORS --------
 void stepMotors() {
+ 
 
   if (xRunning)
     digitalWrite(X_STEP, HIGH);
@@ -161,6 +165,7 @@ bool laserStopDetected() {
   static int laserLowCount = 0;
 
   // LASER INTERRUPTED = LOW
+ 
   if (digitalRead(LASER_PIN) == LOW) {
 
     laserLowCount++;
@@ -179,6 +184,8 @@ void setup() {
   Serial.begin(9600);
 
   btSerial.begin(9600);
+  //Lazer PIN
+  pinMode(LaserPin,OUTPUT);
 
   // Motor pins
   pinMode(EN_PIN, OUTPUT);
@@ -210,8 +217,9 @@ void setup() {
   while (readWeight() > WEIGHT_THRESHOLD) {
 
     printBoth("Weight Detected On Startup! Remove It...");
-
     delay(500);
+    
+    
   }
 
   // Home motors
@@ -220,6 +228,7 @@ void setup() {
 
 // -------- MAIN LOOP --------
 void loop() {
+  digitalWrite(LaserPin,HIGH);
 
   float weight = readWeight();
 
@@ -267,16 +276,31 @@ void loop() {
       btSerial.println(weight);
 
       lastWeightCheck = millis();
+      if (weight < WEIGHT_THRESHOLD)
+      {
+        digitalWrite(LaserPin,LOW);
+        delay(10);
+      } 
+        else
+        {
+        digitalWrite(LaserPin,HIGH);
+        delay(10);
+      }
 
       // Weight removed
       if (weight < WEIGHT_THRESHOLD) {
 
         printBoth("Weight Removed! Going Home...");
+       
+
+        
 
         homeBoth();
 
         return;
+
       }
+      
     }
 
     // -------- CHECK LASER --------
